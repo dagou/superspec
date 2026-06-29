@@ -13,11 +13,9 @@ description: "Task list template for feature implementation"
 [ID] [markers] [Story] Description
 ```
 
-**Markers**:
-- **[P]**: Can run in parallel (different files, no dependencies)
-- **[TDD]**: Must follow RED-GREEN-REFACTOR (write test → fail → implement → pass → refactor)
-- **[REVIEW]**: Requires code review before proceeding to next task
-- **[SUBAGENT]**: Can be delegated to a subagent for parallel execution
+See [shared-definitions.md](../references/shared-definitions.md#execution-markers)
+for the full marker reference (`[P]`, `[TDD]`, `[REVIEW]`, `[SUBAGENT]`) and
+execution discipline rules.
 
 **Story labels**: `[US1]`, `[US2]`, etc. map tasks to user stories for traceability.
 
@@ -174,34 +172,16 @@ hardening requires review. All tests must pass before this phase is considered c
   The execute command reads these instructions to determine execution behavior.
 -->
 
-### Execution Discipline by Marker
-
-- **[TDD]**: Follow RED-GREEN-REFACTOR. If `test-driven-development` skill is available,
-  read and follow its process. Otherwise: write test → run (must fail) → implement →
-  run (must pass) → refactor if needed.
-- **[SUBAGENT]**: If `subagent-driven-development` skill is available, dispatch to a
-  subagent. Otherwise: implement sequentially in the current session.
-- **[REVIEW]**: Pause execution. Present completed work to user. Wait for explicit
-  approval before continuing.
-- **[P]**: Launch parallel tasks where possible using the Task tool.
-
-### Checkpoint Protocol
-
-At every phase boundary:
-1. Summarize what was completed in this phase
-2. Run applicable tests
-3. Report test results
-4. Ask user: "Phase [N] complete. Proceed to Phase [N+1]?"
-5. Only continue after explicit user approval
+See [shared-definitions.md](../references/shared-definitions.md#execution-discipline-by-marker)
+for marker-specific execution discipline and
+[checkpoint protocol](../references/shared-definitions.md#checkpoint-protocol)
+for phase boundary rules.
 
 ---
 
 ## Notes
 
-- [P] tasks = different files, no dependencies
-- [TDD] tasks = strict RED-GREEN-REFACTOR discipline
-- [REVIEW] tasks = human review gate
-- [SUBAGENT] tasks = candidate for parallel subagent dispatch
+- See [execution markers](../references/shared-definitions.md#execution-markers) for marker semantics
 - [Story] label maps task to specific user story for traceability
 - Commit after each task or logical group
 - Stop at any checkpoint to validate independently

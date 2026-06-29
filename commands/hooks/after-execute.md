@@ -10,6 +10,7 @@ evidence before completion claims are accepted.
 2. **Test results**: If tests were run, verify they pass
 3. **Progress update**: Update `specs/NNN/progress.yml` with completed tasks
    and current phase status
+   (see [progress.yml schema](../../references/shared-definitions.md#progressyml-schema))
 4. **Review suggestion**: If all tasks in a phase are complete, suggest running
    `/speckit.superspec.review` before proceeding to the next phase
 

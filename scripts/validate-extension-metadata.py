@@ -94,6 +94,7 @@ def main() -> None:
         "README.md",
         "README_zh.md",
         "SKILL.md",
+        "references/shared-definitions.md",
         "references/superpowers-bridge.md",
         "references/workflow-guide.md",
         "examples/sample-workflow.md",

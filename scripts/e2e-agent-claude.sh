@@ -55,12 +55,8 @@ KEEP_WORKDIR="${E2E_KEEP_WORKDIR:-1}"
 RESUME_WORKDIR="${E2E_RESUME_WORKDIR:-}"
 RESUME_FROM="${E2E_RESUME_FROM:-1}"
 
-if [ -t 1 ]; then
-  C_GREEN=$'\033[32m'; C_RED=$'\033[31m'; C_YELLOW=$'\033[33m'
-  C_DIM=$'\033[2m'; C_BOLD=$'\033[1m'; C_RST=$'\033[0m'
-else
-  C_GREEN=""; C_RED=""; C_YELLOW=""; C_DIM=""; C_BOLD=""; C_RST=""
-fi
+# Load shared assertion helpers (colors, pass/fail/step/note/skip, assert_* functions)
+source "$(dirname "${BASH_SOURCE[0]}")/lib/test-helpers.sh"
 
 # ---------- preflight ----------------------------------------------------
 if [ "$DRY_RUN" != "1" ]; then
@@ -98,23 +94,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---------- output helpers ----------------------------------------------
-PASS=0; FAIL=0; FAILED_STAGE=""
-pass()  { printf '    %s✓%s %s\n'   "$C_GREEN" "$C_RST" "$1"; PASS=$((PASS+1)); }
-miss()  { printf '    %s✗%s %s\n'   "$C_RED"   "$C_RST" "$1"; FAIL=$((FAIL+1)); }
-note()  { printf '    %s•%s %s\n'   "$C_DIM"   "$C_RST" "$1"; }
-title() { printf '\n%s[Stage %s]%s %s\n'   "$C_BOLD" "$1" "$C_RST" "$2"; }
-
-skip()           { printf '    %s~%s %s %s(dry-run)%s\n' "$C_YELLOW" "$C_RST" "$1" "$C_DIM" "$C_RST"; }
-assert_file()    { if [ "$DRY_RUN" = "1" ]; then skip "$1"; return 0; fi; [ -f "$2" ]   && pass "$1" || { miss "$1 (missing: ${2#$WORK/})"; return 1; }; }
-assert_dir()     { if [ "$DRY_RUN" = "1" ]; then skip "$1"; return 0; fi; [ -d "$2" ]   && pass "$1" || { miss "$1 (missing: ${2#$WORK/})"; return 1; }; }
-assert_no_path() { if [ "$DRY_RUN" = "1" ]; then skip "$1"; return 0; fi; [ ! -e "$2" ] && pass "$1" || { miss "$1 (unexpected: ${2#$WORK/})"; return 1; }; }
-assert_grep() {
-  local desc="$1" pattern="$2" file="$3"
-  if [ "$DRY_RUN" = "1" ]; then skip "$desc"; return 0; fi
-  if [ -f "$file" ] && grep -qE -- "$pattern" "$file"; then pass "$desc"
-  else miss "$desc (pattern '$pattern' missing from ${file#$WORK/})"; return 1; fi
-}
+# ---------- output helpers ------------------------------------------------
+# pass/fail/note/skip/assert_* are provided by lib/test-helpers.sh.
+# We add title() and alias miss() for backward-compat, plus override
+# assertion calls to pass through the DRY_RUN flag.
+FAILED_STAGE=""
+title() { step "Stage $1" "$2"; }
+miss()  { fail "$1"; }
 
 # ---------- agent driver -------------------------------------------------
 # Args: <stage_id> <prompt>
@@ -406,7 +392,6 @@ fi
 # ========================================================================
 #  Summary
 # ========================================================================
-printf '\n%sSummary%s — %d assertions passed across 7 stages\n' "$C_BOLD" "$C_RST" "$PASS"
 echo
 echo "Final artifacts under workdir:"
 find "$WORK" -type f \
@@ -419,5 +404,4 @@ if [ "$DRY_RUN" = "1" ]; then
   printf 'Set ANTHROPIC_API_KEY and re-run without E2E_DRY_RUN=1 to execute the agent stages.\n'
   exit 0
 fi
-[ "$FAIL" -gt 0 ] && exit 1
-exit 0
+if print_summary; then exit 0; else exit 1; fi

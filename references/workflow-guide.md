@@ -99,7 +99,8 @@ the agent reads relevant sections as needed during command execution.
 
 ### Superpowers Integration
 
-If the `brainstorming` skill is detected (see [superpowers-bridge.md](superpowers-bridge.md)):
+If the `brainstorming` skill is detected
+(see [shared-definitions.md](shared-definitions.md#superpowers-detection) for detection logic):
 - Read its SKILL.md and follow its questioning protocol
 - Adapt outputs to update the spec file instead of creating separate documents
 - Follow its session structure (one question at a time, multiple choice when possible)
@@ -231,11 +232,8 @@ This phase can be run multiple times. Each session:
    - Phase 3+: One phase per user story, ordered by priority
    - Final phase: Polish and cross-cutting concerns
 
-4. **Apply execution markers** from the plan's execution strategy:
-   - `[TDD]` for components identified as needing test-first approach
-   - `[REVIEW]` for components identified as needing review gates
-   - `[SUBAGENT]` for independent work streams
-   - `[P]` for tasks within the same phase that can run in parallel
+4. **Apply [execution markers](shared-definitions.md#execution-markers)** from
+   the plan's execution strategy
 
 5. **Define checkpoints** at each phase boundary.
 
@@ -264,49 +262,22 @@ This phase can be run multiple times. Each session:
 1. **Read inputs**: tasks, plan, spec, constitution.
 
 2. **Superpowers detection**: Check for `executing-plans`,
-   `subagent-driven-development`, and `test-driven-development` skills.
+   `subagent-driven-development`, and `test-driven-development` skills
+   (see [shared-definitions.md](shared-definitions.md#superpowers-detection)).
 
-3. **Walk through tasks** phase by phase, respecting execution markers:
+3. **Walk through tasks** phase by phase, following the
+   [execution discipline by marker](shared-definitions.md#execution-discipline-by-marker).
 
-   **For `[TDD]` tasks**:
-   - Write the test first
-   - Run it — verify it FAILS
-   - Implement the minimum code to pass
-   - Run it — verify it PASSES
-   - Refactor if needed
-   - If TDD skill available: follow its full process
-
-   **For `[SUBAGENT]` tasks**:
-   - If subagent skill available: follow its dispatch protocol
-   - Otherwise: implement sequentially
-   - If marked `[P]` as well: use the Task tool for parallel execution
-
-   **For `[REVIEW]` tasks**:
-   - Complete the implementation
-   - Present the changes to the user
-   - Wait for explicit approval before continuing
-
-   **For `[P]` tasks**:
-   - Launch parallel tasks using the Task tool where possible
-   - Ensure no dependency conflicts between parallel tasks
-
-4. **At each checkpoint**:
-   - Summarize completed work
-   - Run applicable tests
-   - Report results
-   - Ask: "Phase [N] complete. Proceed to Phase [N+1]?"
-   - Wait for explicit user approval
+4. **At each checkpoint**, follow the
+   [checkpoint protocol](shared-definitions.md#checkpoint-protocol).
 
 5. **Update task checkboxes** in `tasks.md` as each task completes.
 
 ### Human Checkpoint Protocol
 
-The agent MUST:
-- Never skip a phase checkpoint
-- Present a clear summary of what was done
-- Report test results if tests were run
-- Wait for explicit "proceed" or "continue" from the user
-- If the user requests changes, address them before proceeding
+See the [checkpoint protocol](shared-definitions.md#checkpoint-protocol).
+The agent MUST never skip a phase checkpoint.
+If the user requests changes, address them before proceeding.
 
 ---
 
@@ -321,31 +292,16 @@ The agent MUST:
 1. **Read inputs**: spec (acceptance scenarios), plan (constitution check),
    constitution (principles).
 
-2. **Superpowers detection**: If `requesting-code-review` skill is available,
+2. **Superpowers detection**: If `requesting-code-review` skill is available
+   (see [shared-definitions.md](shared-definitions.md#superpowers-detection)),
    follow its review protocol.
 
-3. **Review dimensions** (built-in protocol):
+3. **Review dimensions**: Use the
+   [built-in review dimensions](shared-definitions.md#built-in-review-dimensions)
+   when no superpowers skill is detected.
 
-   a. **Spec compliance**: For each acceptance scenario in the spec, verify it
-      is implemented and can be demonstrated.
-
-   b. **Edge case coverage**: For each edge case in the spec (including those
-      from brainstorming), verify handling exists.
-
-   c. **Constitution compliance**: For each principle, verify the implementation
-      respects it.
-
-   d. **Code quality**: Check for correctness, security, error handling, performance.
-
-   e. **Test coverage**: Verify tests exist for critical paths.
-
-4. **Report findings** with:
-   - Confidence score (0-100, only report issues >= 80)
-   - Severity (Critical / Important / Suggestion)
-   - File path and line reference
-   - Specific recommendation
-
-5. **Group** by severity, highest first.
+4. **Report findings** with confidence scores, severity, file references,
+   and recommendations. Group by severity, highest first.
 
 ---
 
@@ -372,141 +328,30 @@ documents how the agent detects and resumes work.
 
 ### Progress File: `progress.yml`
 
-Each feature spec directory may contain a `progress.yml` file:
-
-```yaml
-feature: user-authentication
-created: 2026-04-22
-current_phase: execute
-phases:
-  constitution: { status: done, updated: 2026-04-22 }
-  specify:      { status: done, updated: 2026-04-22 }
-  brainstorm:   { status: done, updated: 2026-04-22, sessions: 2 }
-  plan:         { status: done, updated: 2026-04-22 }
-  tasks:        { status: done, updated: 2026-04-22 }
-  execute:      { status: in_progress, updated: 2026-04-22, current_task: T012, completed_tasks: 11, total_tasks: 19 }
-  review:       { status: pending }
-```
+See [shared-definitions.md](shared-definitions.md#progressyml-schema) for the
+full schema, status values, and update rules.
 
 ### Resume Check Protocol
 
-Every superspec command begins with:
-
-1. **Scan `.specify/`** — does it exist? Are there spec directories?
-2. **Read `superpowers.yml`** — which superpowers skills are available?
-   If the file does not exist, run detection and create it.
-3. **Read `progress.yml`** — what phase is each feature in?
-4. **If no `progress.yml`**: Infer progress from file existence:
-   - `constitution.md` → constitution done
-   - `spec.md` → specify done
-   - `spec.md` has Brainstorm Log entries → brainstorm was run at least once
-   - `plan.md` → plan done
-   - `tasks.md` → tasks done
-   - `tasks.md` has `[x]` checkboxes → execute in progress
-5. **Report** current state to the user (including superpowers status) before proceeding
-6. **Resume** from the detected point (see phase-specific rules below)
+See [shared-definitions.md](shared-definitions.md#resume-check-protocol) for the
+full protocol. For file inference when `progress.yml` is missing, see the
+[file inference fallback](shared-definitions.md#file-inference-fallback).
 
 ### Phase-Specific Resume Rules
 
-**Constitution** (`in_progress`):
-- Re-read `constitution.md`
-- Identify sections still containing template placeholders (`[PRINCIPLE_NAME]`, etc.)
-- Ask user about remaining sections only
-
-**Specify** (`in_progress`):
-- Re-read `spec.md`
-- Look for `[NEEDS CLARIFICATION]` markers and empty placeholder sections
-- Continue the interview for unresolved items only
-
-**Brainstorm** (`in_progress`):
-- Re-read `spec.md` Brainstorm Log to see which sessions have been completed
-- Re-read Open Questions table — count `Open` vs `Resolved`
-- Skip categories already covered in previous sessions
-- Resume from the first unexplored category or open question
-
-**Plan** (`in_progress`):
-- Re-read `plan.md`
-- Look for `NEEDS CLARIFICATION` fields
-- Fill in missing technical context; do not regenerate completed sections
-
-**Tasks** (`in_progress`):
-- Re-read `tasks.md`
-- Verify all user stories from `spec.md` have corresponding tasks
-- Add missing tasks without disrupting existing task numbering
-
-**Execute** (`in_progress`):
-- Re-read `tasks.md` — parse checkboxes
-- Count `[x]` (completed) vs `[ ]` (remaining)
-- Identify the **current phase** (first phase with unchecked tasks)
-- Skip all completed tasks; resume from the first `[ ]` task in that phase
-- If a phase checkpoint was not yet confirmed, re-present the checkpoint summary
-
-**Review** (`in_progress`):
-- Re-read any existing checklist files
-- Continue from unchecked review items
+See the [phase-specific resume table](shared-definitions.md#phase-specific-resume-behavior)
+for resume signals and behavior per phase.
 
 ### Writing `progress.yml`
 
-The agent updates `progress.yml` at these moments:
-
-| Event | Update |
-|-------|--------|
-| Command starts | Set phase to `in_progress`, update timestamp |
-| Command completes successfully | Set phase to `done`, update timestamp |
-| Brainstorm session ends | Increment `sessions` counter |
-| Task checkbox toggled during execute | Update `completed_tasks` and `current_task` |
-| User explicitly skips a phase | Set phase to `skipped` |
-
-If `progress.yml` does not exist when a command runs, create it with all
-prior phases inferred as `done` based on existing files.
+See [shared-definitions.md](shared-definitions.md#when-to-update) for the
+complete list of update triggers and rules.
 
 ### Superpowers Status File: `superpowers.yml`
 
-A project-level file `.specify/superpowers.yml` persists the superpowers detection
-results so they are **visible in the project docs** and **don't require re-detection
-on every command**.
+See [shared-definitions.md](shared-definitions.md#superpowersyml-schema) for the
+full schema, update triggers, and rationale.
 
-```yaml
-# .specify/superpowers.yml
-last_checked: 2026-04-22T14:30:00
-skills:
-  brainstorming:
-    detected: true
-    path: ~/.agents/skills/brainstorming/SKILL.md
-  writing-plans:
-    detected: true
-    path: ~/.agents/skills/writing-plans/SKILL.md
-  executing-plans:
-    detected: false
-  subagent-driven-development:
-    detected: false
-  test-driven-development:
-    detected: true
-    path: .agents/skills/test-driven-development/SKILL.md
-  requesting-code-review:
-    detected: false
-```
-
-**When to update `superpowers.yml`**:
-
-| Event | Action |
-|-------|--------|
-| `/speckit.constitution` (first run) | Create the file with full detection results |
-| `/speckit.superspec.status` | Re-run detection, update the file |
-| Any command that needs a superpowers skill | If the skill was previously `detected: false`, re-check once (user may have installed it) |
-| User manually edits the file | Respect the manual override — do not overwrite |
-
-**Why persist this**:
-
-1. **Visibility**: Anyone reading `.specify/` can see which superpowers the project uses
-2. **Auditability**: The `last_checked` timestamp shows when detection last ran
-3. **Speed**: No need to check the filesystem on every command invocation
-4. **Override**: Users can manually set `detected: true/false` to force behavior
-
-**Reading superpowers status during resume**:
-
-When the resume check runs, it reads `superpowers.yml` instead of re-detecting.
-This means a command like `/speckit.superspec.brainstorm` will use the cached detection
-result to decide between enhanced mode (superpowers) and fallback mode (built-in).
+During resume, the agent reads `superpowers.yml` instead of re-detecting.
 If a skill was `detected: false` last time, the command does a single re-check
 before falling back — in case the user installed it since the last session.
