@@ -91,6 +91,7 @@ if ! uvx --from git+https://github.com/github/spec-kit.git specify extension add
   fail "specify extension add exited non-zero (see $ADD_LOG)"
   echo "----- last 30 lines of add log -----"
   tail -n 30 "$ADD_LOG"
+  exit 1
 fi
 
 assert_file ".specify/extensions.yml created" "$WORK/.specify/extensions.yml"
@@ -122,8 +123,10 @@ fi
 
 # Cross-check via `specify extension list` (the same assertion the CI uses).
 LIST_LOG="$WORK/.list.log"
-uvx --from git+https://github.com/github/spec-kit.git specify extension list \
-    </dev/null >"$LIST_LOG" 2>&1 || true
+if ! uvx --from git+https://github.com/github/spec-kit.git specify extension list \
+    </dev/null >"$LIST_LOG" 2>&1; then
+  fail "specify extension list exited non-zero (see $LIST_LOG)"
+fi
 assert_grep "extension list shows 'Commands: 5 | Hooks: 3'" \
             "Commands: 5 | Hooks: 3" \
             "$LIST_LOG"
@@ -131,10 +134,12 @@ assert_grep "extension list shows 'Commands: 5 | Hooks: 3'" \
 # -------------------------------------------------------------------------
 step "3/5" "Simulate /speckit.specify (calls create-new-feature.sh directly)"
 cd "$WORK"
-bash .specify/scripts/bash/create-new-feature.sh \
+if ! bash .specify/scripts/bash/create-new-feature.sh \
      --short-name "smoke-test-feature" \
      "Smoke test feature for end-to-end validation" \
-     >"$FEAT_LOG" 2>&1 || true
+     >"$FEAT_LOG" 2>&1; then
+  fail "create-new-feature.sh exited non-zero (see $FEAT_LOG)"
+fi
 
 FEATURE_DIR_ACTUAL="$(ls -d "$WORK"/specs/*-smoke-test-feature 2>/dev/null | head -n1 || true)"
 

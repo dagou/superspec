@@ -143,9 +143,10 @@ run_claude() {
   # We rely on claude reading the project dir (.claude/, .specify/, AGENTS.md
   # auto-discovery) so it knows about the spec-kit + superspec slash commands.
   # Note: claude exits non-zero on max-turns or budget, but artifacts may have
-  # already been written. We log a warning but don't abort here — the on-disk
-  # assertions after this call are the source of truth for whether the stage
-  # actually delivered.
+  # already been written. We log a warning and propagate the exit code so
+  # callers can react — the on-disk assertions after this call are the
+  # ultimate source of truth for whether the stage actually delivered.
+  local rc=0
   if claude -p \
         --permission-mode acceptEdits \
         --max-turns "$MAX_TURNS" \
@@ -154,10 +155,11 @@ run_claude() {
         "$prompt" >"$log" 2>&1; then
     note "claude transcript: ${log#$WORK/}"
   else
-    local rc=$?
+    rc=$?
     note "claude exited non-zero (rc=$rc) — likely max-turns/budget. Checking artifacts."
     note "claude transcript: ${log#$WORK/}"
   fi
+  return "$rc"
 }
 
 # ========================================================================

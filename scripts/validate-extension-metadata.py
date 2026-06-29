@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read(path: str) -> str:
-    return (ROOT / path).read_text(encoding="utf-8")
+    target = ROOT / path
+    if not target.is_file():
+        fail(f"expected file not found: {path}")
+    return target.read_text(encoding="utf-8")
 
 
 def fail(message: str) -> None:
@@ -106,7 +109,10 @@ def main() -> None:
 
     stale_command_refs: list[str] = []
     for path in docs:
-        text = read(path)
+        target = ROOT / path
+        if not target.is_file():
+            fail(f"documented file not found: {path}")
+        text = target.read_text(encoding="utf-8")
         for line_no, line in enumerate(text.splitlines(), start=1):
             if re.search(r"(^|[^A-Za-z0-9_-])/superspec\.", line):
                 stale_command_refs.append(f"{path}:{line_no}: {line.strip()}")
@@ -122,7 +128,10 @@ def main() -> None:
     if legacy_namespace != namespace_prefix:
         legacy_refs: list[str] = []
         for path in docs:
-            text = read(path)
+            target = ROOT / path
+            if not target.is_file():
+                fail(f"documented file not found: {path}")
+            text = target.read_text(encoding="utf-8")
             for line_no, line in enumerate(text.splitlines(), start=1):
                 if legacy_namespace in line:
                     legacy_refs.append(f"{path}:{line_no}: {line.strip()}")
