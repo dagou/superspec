@@ -15,14 +15,12 @@ Deep-dive edge cases and refine a spec document using brainstorming skills.
 1. Read the target spec file
 2. Read the constitution for project constraints
 3. **Superpowers detection**: Check for `brainstorming` skill
+   (see [shared-definitions.md](../references/shared-definitions.md#superpowers-detection)
+   for detection logic and paths)
    - **If found**: Read the brainstorming SKILL.md and follow its questioning protocol,
      adapting all outputs to the target spec file
-   - **If not found**: Use the built-in 5-category questioning protocol:
-     - Boundary conditions (min/max, empty states, edge-of-range)
-     - Error scenarios (service down, malformed input, partial failures)
-     - Scale & performance (load, concurrency, rate limits)
-     - Security & privacy (injection, authorization, data exposure)
-     - User experience (confusion points, accessibility, unintended usage)
+   - **If not found**: Use the built-in 5-category questioning protocol
+     (see [workflow-guide.md](../references/workflow-guide.md) Phase 2 for full details)
 4. Ask questions **one at a time**, preferring multiple choice format
 5. After each answer, update the spec:
    - New requirements → add to Functional Requirements

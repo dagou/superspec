@@ -14,17 +14,14 @@ Run code review against spec requirements using review skills.
 
 1. Read the spec and plan for the feature being reviewed
 2. **Superpowers detection**: Check for `requesting-code-review` skill
+   (see [shared-definitions.md](../references/shared-definitions.md#superpowers-detection)
+   for detection logic and paths)
    - **If found**: Read the skill and follow its pre-evaluation checklist and review
      dispatch protocol
-   - **If not found**: Use the built-in review protocol below
-3. Built-in review protocol:
-   - **Spec compliance**: Verify each acceptance scenario from the spec is implemented
-   - **Edge case coverage**: Verify brainstormed edge cases are handled
-   - **Constitution compliance**: Check all governance principles are respected
-   - **Code quality**: Check for bugs, security issues, error handling
-   - **Test coverage**: Verify tests exist for critical paths
-4. Report findings with confidence scores (0-100, only report issues >= 80)
-5. Group findings by severity: Critical > Important > Suggestion
+   - **If not found**: Use the
+     [built-in review dimensions](../references/shared-definitions.md#built-in-review-dimensions)
+3. Report findings with confidence scores (0-100, only report issues >= 80)
+4. Group findings by severity: Critical > Important > Suggestion
 
 ## Output
 

@@ -6,35 +6,10 @@ integration details.
 
 ## Detection Logic
 
-Superspec checks for superpowers skills at these paths, in order of precedence:
+See [shared-definitions.md](shared-definitions.md#superpowers-detection) for the
+canonical detection paths, steps, and skill mapping table.
 
-1. **Project-local**: `$PROJECT_DIR/.agents/skills/{skill-name}/SKILL.md`
-2. **User-global**: `~/.agents/skills/{skill-name}/SKILL.md`
-
-A skill is considered **available** if its `SKILL.md` file exists at either path.
-Project-local skills take precedence over user-global.
-
-### Detection Steps
-
-When a superspec command needs a superpowers skill:
-
-1. Determine the skill name from the mapping table below
-2. Check project-local path first (use Glob or Read tool)
-3. If not found, check user-global path
-4. If found: log "Found {skill-name} at {path}" and proceed with enhanced mode
-5. If not found: log "Superpowers {skill-name} not detected, using built-in fallback"
-   and proceed with fallback mode
-
-## Skill Mapping
-
-| Superspec Command | Superpowers Skill Name | Skill Directory |
-|-------------------|------------------------|-----------------|
-| `/speckit.superspec.brainstorm` | `brainstorming` | `brainstorming/` |
-| `/speckit.superspec.tasks` | `writing-plans` | `writing-plans/` |
-| `/speckit.superspec.execute` | `executing-plans` | `executing-plans/` |
-| `/speckit.superspec.execute` | `subagent-driven-development` | `subagent-driven-development/` |
-| `/speckit.superspec.execute` | `test-driven-development` | `test-driven-development/` |
-| `/speckit.superspec.review` | `requesting-code-review` | `requesting-code-review/` |
+This section provides additional context on the adaptation patterns below.
 
 ## Invocation Pattern
 

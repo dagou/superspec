@@ -80,91 +80,32 @@ timeout, user leaves, CLI crash), no progress is lost.
 
 ### Progress Tracking
 
-Each feature spec directory contains a `progress.yml` file that records phase status:
-
-```yaml
-# specs/NNN-feature-name/progress.yml
-feature: feature-name
-created: 2026-04-22
-current_phase: brainstorm
-phases:
-  constitution: { status: done, updated: 2026-04-22 }
-  specify:      { status: done, updated: 2026-04-22 }
-  brainstorm:   { status: in_progress, updated: 2026-04-22, sessions: 1 }
-  plan:         { status: pending }
-  tasks:        { status: pending }
-  execute:      { status: pending }
-  review:       { status: pending }
-```
-
-**Status values**: `pending`, `in_progress`, `done`, `skipped`
+Each feature spec directory contains a `progress.yml` file that records phase
+status. See [shared-definitions.md](references/shared-definitions.md#progressyml-schema)
+for the full schema, status values, and update rules.
 
 Every command updates `progress.yml` when it starts (`in_progress`) and finishes (`done`).
 
 ### Superpowers Status Tracking
 
 A project-level file `.specify/superpowers.yml` records which superpowers skills
-are available. This makes the superpowers integration **visible in the project docs**
+are available. See [shared-definitions.md](references/shared-definitions.md#superpowersyml-schema)
+for the full schema, update triggers, and rationale.
+
+This makes the superpowers integration **visible in the project docs**
 and **persistent across sessions** — no need to re-detect on every command.
-
-```yaml
-# .specify/superpowers.yml
-last_checked: 2026-04-22T14:30:00
-skills:
-  brainstorming:
-    detected: true
-    path: ~/.agents/skills/brainstorming/SKILL.md
-  writing-plans:
-    detected: true
-    path: ~/.agents/skills/writing-plans/SKILL.md
-  executing-plans:
-    detected: false
-  subagent-driven-development:
-    detected: false
-  test-driven-development:
-    detected: true
-    path: .agents/skills/test-driven-development/SKILL.md
-  requesting-code-review:
-    detected: false
-```
-
-**When this file is updated**:
-- On `/speckit.constitution` (initial creation)
-- On `/speckit.superspec.status` (re-check)
-- On any command that needs a superpowers skill (lazy re-check if missing)
-- User can manually edit this file to override detection results
-
-**Why persist this**: So that project documentation reflects which superpowers are
-in use. A new team member reading `.specify/` can immediately see the project's
-enhanced capabilities without running any command.
 
 ### Resume Protocol
 
-When ANY superspec command is invoked, the agent MUST first run the **resume check**:
+See [shared-definitions.md](references/shared-definitions.md#resume-check-protocol)
+for the full resume check protocol and phase-specific resume behavior.
 
-1. Check if `.specify/` directory exists
-2. If yes, scan for `progress.yml` files in each spec directory
-3. Read the most recent `progress.yml` to determine `current_phase`
-4. Read `.specify/superpowers.yml` to determine which superpowers are available.
-   If the file does not exist, run superpowers detection and create it.
-5. Report to user: "Detected existing progress for [feature]: [phase] is [status].
-   Superpowers: [list detected skills]. Resuming from this point." or
-   "No previous progress found, starting fresh."
-6. For `in_progress` phases: re-read all existing artifacts for that phase and
-   continue where the agent left off (e.g., resume brainstorming from the last
-   logged session, resume execution from the first unchecked task)
+When ANY superspec command is invoked, the agent MUST first run the resume check
+(scan `.specify/`, read `progress.yml`, read `superpowers.yml`, report to user,
+then resume from the detected point).
 
-### How Each Phase Resumes
-
-| Phase | Resume Signal | Resume Behavior |
-|-------|---------------|-----------------|
-| `constitution` | `constitution.md` exists but incomplete | Re-read and ask about missing sections |
-| `specify` | `spec.md` exists with `[NEEDS CLARIFICATION]` markers | Continue interview for unresolved items |
-| `brainstorm` | `Brainstorm Log` has entries, `Open Questions` has `Open` items | Skip already-explored categories, continue from open questions |
-| `plan` | `plan.md` exists with `NEEDS CLARIFICATION` fields | Fill in missing technical context |
-| `tasks` | `tasks.md` exists | Verify completeness, add missing tasks |
-| `execute` | `tasks.md` has mix of `[x]` and `[ ]` checkboxes | Skip completed tasks, resume from first unchecked task in current phase |
-| `review` | Review checklist partially completed | Continue from unchecked review items |
+See the [phase-specific resume table](references/shared-definitions.md#phase-specific-resume-behavior)
+for resume signals and behavior per phase.
 
 ---
 
@@ -176,36 +117,14 @@ When ANY superspec command is invoked, the agent MUST first run the **resume che
 **Process**:
 1. Scan `.specify/` directory structure
 2. Check if `constitution.md` exists
-3. **Run superpowers detection**: Check for all superpowers skills at
-   `.agents/skills/` and `~/.agents/skills/`. Update `.specify/superpowers.yml`
-   with current detection results.
-4. For each spec directory, read `progress.yml` (or infer progress from existing files)
-5. Display a status summary:
-
-```
-Superspec Project Status
-========================
-Constitution: Done (2026-04-22)
-Superpowers:  brainstorming (detected), writing-plans (not found)
-
-Features:
-  001-user-auth    [####------] execute (Phase 5/6) — T012/T019 tasks done
-  002-photo-upload [##--------] brainstorm (Phase 2/6) — 2 open questions
-  003-settings     [#---------] specify (Phase 1/6) — draft
-
-Suggested next step: /speckit.superspec.execute 001
-```
-
-5. If no `.specify/` exists, suggest: "No superspec project found. Run
+3. **Run superpowers detection** using the
+   [detection logic](references/shared-definitions.md#superpowers-detection).
+   Update `.specify/superpowers.yml` with current results.
+4. For each spec directory, read `progress.yml` or use the
+   [file inference fallback](references/shared-definitions.md#file-inference-fallback)
+5. Display a status summary (see [commands/status.md](commands/status.md) for example output)
+6. If no `.specify/` exists, suggest: "No superspec project found. Run
    `/speckit.constitution` to get started."
-
-**File inference fallback**: If `progress.yml` does not exist, infer progress from
-which files are present:
-- `spec.md` exists → specify is done
-- `spec.md` has Brainstorm Log entries → brainstorm was run
-- `plan.md` exists → plan is done
-- `tasks.md` exists → tasks are done
-- `tasks.md` has `[x]` checkboxes → execute is in progress (count checked vs total)
 
 ---
 
@@ -254,16 +173,14 @@ brainstorm log entries.
 **Process**:
 1. Read the target spec file
 2. Read the constitution for project constraints
-3. **Superpowers detection**: Check for `brainstorming` skill (see [superpowers-bridge.md](references/superpowers-bridge.md))
+3. **Superpowers detection**: Check for `brainstorming` skill
+   (see [shared-definitions.md](references/shared-definitions.md#superpowers-detection))
    - **If found**: Read the brainstorming SKILL.md and follow its questioning protocol,
      adapting all outputs to the target spec file
-   - **If not found**: Use the built-in questioning protocol (see [workflow-guide.md](references/workflow-guide.md) Phase 2)
-4. Ask questions **one at a time**, focusing on:
-   - Boundary conditions and edge cases
-   - Error scenarios and failure modes
-   - Scale and performance implications
-   - Security and privacy concerns
-   - User confusion and UX pitfalls
+   - **If not found**: Use the built-in questioning protocol
+     (see [workflow-guide.md](references/workflow-guide.md) Phase 2)
+4. Ask questions **one at a time**, focusing on the five built-in categories
+   (boundary conditions, error scenarios, scale, security, UX)
 5. After each answer, update the spec's "Open Questions" section (mark resolved items)
 6. When the user confirms the spec is ready, update the "Brainstorm Log" with a
    dated summary of insights discovered
@@ -305,15 +222,12 @@ blueprint generation process to enhance the plan's task structure section. See
 1. Read the spec, plan, and constitution for the target feature
 2. Read the template at `.specify/templates/tasks-template.md`
 3. **Superpowers detection**: Check for `writing-plans` skill
+   (see [shared-definitions.md](references/shared-definitions.md#superpowers-detection))
    - **If found**: Read the writing-plans SKILL.md and follow its task decomposition
      process, adapting outputs to the tasks template structure
    - **If not found**: Decompose directly from the plan using the template
 4. Organize tasks by phase: Setup → Foundational → User Stories (by priority) → Polish
-5. Apply execution markers to each task:
-   - `[P]` — can run in parallel (different files, no dependencies)
-   - `[TDD]` — must follow RED-GREEN-REFACTOR discipline
-   - `[REVIEW]` — requires code review before proceeding
-   - `[SUBAGENT]` — can be delegated to a subagent
+5. Apply [execution markers](references/shared-definitions.md#execution-markers) to each task
 6. Define phase dependencies and checkpoint gates
 7. Write to `specs/NNN-feature-name/tasks.md`
 
@@ -329,19 +243,16 @@ blueprint generation process to enhance the plan's task structure section. See
 2. Read the plan and constitution for context
 3. **Superpowers detection**: Check for `executing-plans`, `subagent-driven-development`,
    and `test-driven-development` skills
-4. Walk through tasks phase by phase:
-   - **`[TDD]` tasks**: If TDD skill found, follow its RED-GREEN-REFACTOR process.
-     Otherwise: write test → verify it fails → implement → verify it passes
-   - **`[SUBAGENT]` tasks**: If subagent-driven-development skill found, follow its
-     dispatch protocol. Otherwise: implement sequentially in-session
-   - **`[P]` tasks**: Launch parallel tasks where possible using the Task tool
-   - **`[REVIEW]` tasks**: Pause and run review protocol (see `/speckit.superspec.review`)
-5. At each **phase checkpoint**: Summarize completed work, run tests if applicable,
-   ask user for approval before proceeding to next phase
+   (see [shared-definitions.md](references/shared-definitions.md#superpowers-detection))
+4. Walk through tasks phase by phase, following the
+   [execution discipline by marker](references/shared-definitions.md#execution-discipline-by-marker)
+5. At each **phase checkpoint**, follow the
+   [checkpoint protocol](references/shared-definitions.md#checkpoint-protocol)
 6. Update task checkboxes in `tasks.md` as each task completes
 
-**Human checkpoints**: The agent MUST pause at every phase boundary and wait for
-explicit user approval. Never skip a checkpoint.
+**Human checkpoints**: The agent MUST follow the
+[checkpoint protocol](references/shared-definitions.md#checkpoint-protocol).
+Never skip a checkpoint.
 
 ---
 
@@ -353,17 +264,13 @@ explicit user approval. Never skip a checkpoint.
 **Process**:
 1. Read the spec and plan for the feature being reviewed
 2. **Superpowers detection**: Check for `requesting-code-review` skill
+   (see [shared-definitions.md](references/shared-definitions.md#superpowers-detection))
    - **If found**: Read the skill and follow its pre-evaluation checklist and review
      dispatch protocol
-   - **If not found**: Use the built-in review protocol below
-3. Built-in review protocol:
-   - **Spec compliance**: Verify each acceptance scenario from the spec is implemented
-   - **Edge case coverage**: Verify brainstormed edge cases are handled
-   - **Constitution compliance**: Check all governance principles are respected
-   - **Code quality**: Check for bugs, security issues, error handling
-   - **Test coverage**: Verify tests exist for critical paths
-4. Report findings with confidence scores (0-100, only report issues >= 80)
-5. Group findings by severity: Critical > Important > Suggestion
+   - **If not found**: Use the
+     [built-in review dimensions](references/shared-definitions.md#built-in-review-dimensions)
+3. Report findings with confidence scores (0-100, only report issues >= 80)
+4. Group findings by severity: Critical > Important > Suggestion
 
 ---
 

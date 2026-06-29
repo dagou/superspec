@@ -13,15 +13,13 @@ Generate a phased task breakdown using writing-plans skills.
 1. Read the spec, plan, and constitution for the target feature
 2. Read the template at `.specify/templates/tasks-template.md`
 3. **Superpowers detection**: Check for `writing-plans` skill
+   (see [shared-definitions.md](../references/shared-definitions.md#superpowers-detection)
+   for detection logic and paths)
    - **If found**: Read the writing-plans SKILL.md and follow its task decomposition
      process, adapting outputs to the tasks template structure
    - **If not found**: Decompose directly from the plan using the template
 4. Organize tasks by phase: Setup → Foundational → User Stories (by priority) → Polish
-5. Apply execution markers to each task:
-   - `[P]` — can run in parallel (different files, no dependencies)
-   - `[TDD]` — must follow RED-GREEN-REFACTOR discipline
-   - `[REVIEW]` — requires code review before proceeding
-   - `[SUBAGENT]` — can be delegated to a subagent
+5. Apply [execution markers](../references/shared-definitions.md#execution-markers) to each task
 6. Define phase dependencies and checkpoint gates
 7. Write to `specs/NNN-feature-name/tasks.md`
 
@@ -31,12 +29,8 @@ Generate a phased task breakdown using writing-plans skills.
 
 ## Execution Markers
 
-| Marker | Meaning | Behavior |
-|--------|---------|----------|
-| `[P]` | Parallel | Can run concurrently with other `[P]` tasks |
-| `[TDD]` | Test-Driven | Must follow RED-GREEN-REFACTOR: write test → fail → implement → pass |
-| `[REVIEW]` | Review Gate | Pause for human code review before proceeding |
-| `[SUBAGENT]` | Subagent | Can be dispatched to a parallel subagent |
+See [shared-definitions.md](../references/shared-definitions.md#execution-markers) for the
+full marker reference table and execution discipline.
 
 ## Superpowers Adaptation
 

@@ -38,32 +38,8 @@ INIT_LOG="$WORK/.init.log"
 ADD_LOG="$WORK/.add.log"
 FEAT_LOG="$WORK/.feat.log"
 
-if [ -t 1 ]; then
-  C_GREEN=$'\033[32m'; C_RED=$'\033[31m'; C_DIM=$'\033[2m'; C_BOLD=$'\033[1m'; C_RST=$'\033[0m'
-else
-  C_GREEN=""; C_RED=""; C_DIM=""; C_BOLD=""; C_RST=""
-fi
-
-PASS=0
-FAIL=0
-FAILS=()
-
-pass() { printf '  %s✓%s %s\n' "$C_GREEN" "$C_RST" "$1"; PASS=$((PASS+1)); }
-fail() { printf '  %s✗%s %s\n' "$C_RED"   "$C_RST" "$1"; FAIL=$((FAIL+1)); FAILS+=("$1"); }
-step() { printf '\n%s[%s]%s %s\n' "$C_BOLD" "$1" "$C_RST" "$2"; }
-
-# Assertion helpers --------------------------------------------------------
-assert_file()    { if [ -f "$2" ]; then pass "$1";   else fail "$1 (missing: $2)"; fi; }
-assert_dir()     { if [ -d "$2" ]; then pass "$1";   else fail "$1 (missing: $2)"; fi; }
-assert_no_dir()  { if [ ! -d "$2" ]; then pass "$1"; else fail "$1 (unexpected: $2)"; fi; }
-assert_grep()    {
-  local desc="$1" pattern="$2" file="$3"
-  if [ -f "$file" ] && grep -q -- "$pattern" "$file"; then
-    pass "$desc"
-  else
-    fail "$desc (pattern '$pattern' not found in $file)"
-  fi
-}
+# Load shared assertion helpers (colors, pass/fail/step, assert_* functions)
+source "$(dirname "${BASH_SOURCE[0]}")/lib/test-helpers.sh"
 
 # -------------------------------------------------------------------------
 step "1/5" "Initialize spec-kit in a fresh project"
@@ -190,15 +166,5 @@ find . -type f \
   | sort
 
 # -------------------------------------------------------------------------
-TOTAL=$((PASS + FAIL))
-printf '\n%sSummary:%s %d/%d passed' "$C_BOLD" "$C_RST" "$PASS" "$TOTAL"
-if [ "$FAIL" -gt 0 ]; then
-  printf ', %s%d failed%s\n' "$C_RED" "$FAIL" "$C_RST"
-  printf 'Failures:\n'
-  for f in "${FAILS[@]}"; do printf '  - %s\n' "$f"; done
-  printf '\nWorkdir kept at: %s\n' "$WORK"
-  exit 1
-fi
-printf ' %s✓%s\n' "$C_GREEN" "$C_RST"
-printf 'Workdir kept at: %s\n' "$WORK"
-exit 0
+printf '\nWorkdir kept at: %s\n' "$WORK"
+if print_summary; then exit 0; else exit 1; fi
