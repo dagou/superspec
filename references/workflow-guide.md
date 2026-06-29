@@ -16,7 +16,6 @@ the agent reads relevant sections as needed during command execution.
    ```
    .specify/
    ├── memory/
-   ├── specs/
    └── templates/
    ```
 

@@ -12,6 +12,13 @@ Thumbs.db
 *.swo
 *~
 
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # Spec-kit project files (generated, not source)
 # Anchored to repo root so examples/**/.specify/ snapshots are still tracked.
 /.specify/

@@ -36,7 +36,7 @@
 #   E2E_KEEP_WORKDIR=0    delete tmp project at the end (default: keep)
 #
 # Usage
-#   ANTHROPIC_API_KEY=sk-ant-... bash scripts/e2e-agent-claude.sh
+#   ANTHROPIC_API_KEY=<your-key> bash scripts/e2e-agent-claude.sh
 #   E2E_DRY_RUN=1            bash scripts/e2e-agent-claude.sh    # logic test only
 #
 # Exit code
